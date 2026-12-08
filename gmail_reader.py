@@ -43,31 +43,51 @@ def get_duck_password():
 
 
 def get_last_email():
-    IMAP_SERVER = 'imap.gmail.com'
+    IMAP_SERVER = "imap.gmail.com"
     IMAP_PORT = 993
 
+    FOLDERS = ["INBOX", "[Gmail]/Spam"]
+    
     email_address = "fhsjarij@gmail.com"
     app_password = os.environ.get("APP_PASSWORD")
 
     mail = imaplib.IMAP4_SSL(IMAP_SERVER, IMAP_PORT)
-    mail.login(email_address, app_password)
-    mail.select("[Gmail]/Spam", readonly=True)
+    try:
+        mail.login(email_address, app_password)
 
-    status, messages = mail.search(None, f'(FROM "hidemy.name")')
+        latest = None  # (date, subject)
 
-    if status == 'OK':
-        email_id = messages[0].split()[-1]
-        status, msg_data = mail.fetch(email_id, '(RFC822)')
-        if status == 'OK':
+        for folder in FOLDERS:
+            status, _ = mail.select(f'"{folder}"', readonly=True)
+            if status != "OK":
+                continue
+
+            status, messages = mail.search(None, '(FROM "hidemy.name")')
+            if status != "OK" or not messages[0]:
+                continue
+
+            # самое новое письмо в этой папке
+            email_id = messages[0].split()[-1]
+            status, msg_data = mail.fetch(
+                email_id, "(BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)])"
+            )
+            if status != "OK":
+                continue
+
             msg = email.message_from_bytes(msg_data[0][1])
-            subject = email.header.decode_header(msg['Subject'])[0][0]
-            code = subject.decode("utf-8")
-            code = code[code.find(":") + 1:].strip()
+            date = parsedate_to_datetime(msg["Date"])
+            subject = str(make_header(decode_header(msg["Subject"])))
 
-    mail.close()
-    mail.logout()
+            if latest is None or date > latest[0]:
+                latest = (date, subject)
 
-    return code
+        if latest is None:
+            return None
+
+        subject = latest[1]
+        return subject[subject.find(":") + 1:].strip()
+    finally:
+        mail.logout()
 
 
 def get_current_ip(proxies):
