@@ -151,9 +151,29 @@ def send_post_through_tor(data, url, headers=None):
 def get_new_duck_email():
     global last_email
     logging.info(f"get_new_duck_email: started, last_email: {last_email}")
-    prob_email = send_post_through_tor(None, "https://quack.duckduckgo.com/api/email/addresses", {
-        "Authorization": get_duck_password(),
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+
+    headers = {
+        "accept": "*/*",
+        "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        "authorization": get_duck_password(),
+        "origin": "https://duckduckgo.com",
+        "priority": "u=1, i",
+        "referer": "https://duckduckgo.com/",
+        "sec-ch-ua": '"Chromium";v="158", "Not.A/Brand";v=\"24\", "Google Chrome";v="158"',
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": '"Windows"',
+        "sec-fetch-dest": "empty",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-site": "same-site",
+        "sec-gpc": "1",
+        "user-agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/158.0.0.0 Safari/537.36"
+        ),
+    }
+    
+    prob_email = send_post_through_tor(None, "https://quack.duckduckgo.com/api/email/addresses", headers
     }).json()["address"] + "@duck.com"
     if prob_email == last_email:
         time.sleep(10)
