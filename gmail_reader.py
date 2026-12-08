@@ -174,7 +174,7 @@ def get_new_duck_email():
     }
     
     prob_email = send_post_through_tor(None, "https://quack.duckduckgo.com/api/email/addresses", headers
-    }).json()["address"] + "@duck.com"
+    ).json()["address"] + "@duck.com"
     if prob_email == last_email:
         time.sleep(10)
         return get_new_duck_email()
